@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 
 void main() {
   runApp(const MyApp());
@@ -56,8 +58,8 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   int _counter = 0;
 
-  late TextEditingController loginController;
-  late TextEditingController passwordController;
+  final TextEditingController loginController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   String imageSource = "images/question.png";
 
@@ -75,8 +77,25 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void initState() {
     super.initState();
-    loginController = TextEditingController();
-    passwordController = TextEditingController();
+    _loadSavedCredentials();
+  }
+  void _loadSavedCredentials() async {
+    final storage = FlutterSecureStorage();
+    String? savedUsername = await storage.read(key: 'username');
+    String? savedPassword = await storage.read(key: 'password');
+
+    if (savedUsername != null && savedPassword != null) {
+      setState(() {
+        loginController.text = savedUsername;
+        passwordController.text = savedPassword;
+      });
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Previous login info loaded.')),
+        );
+      });
+    }
   }
 
   @override
@@ -125,14 +144,53 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             ElevatedButton(
               onPressed: () {
-                setState(() {
-                  if (passwordController.text == "QWERTY123") {
-                    imageSource = "images/idea.png";
-                  } else {
-                    imageSource = "images/stop.png";
-                  }
-                });
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text("Save Login Info"),
+                    content: Text("Would you like to save your username and password?"),
+                    actions: [
+                      TextButton(
+                        child: Text("No"),
+                        onPressed: () async {
+                          final storage = FlutterSecureStorage();
+                          await storage.delete(key: 'username');
+                          await storage.delete(key: 'password');
+
+                          Navigator.of(context).pop();
+
+                          setState(() {
+                            if (passwordController.text == "QWERTY123") {
+                              imageSource = "images/idea.png";
+                            } else {
+                              imageSource = "images/stop.png";
+                            }
+                          });
+                        },
+                      ),
+                      TextButton(
+                        child: Text("Yes"),
+                        onPressed: () async {
+                          final storage = FlutterSecureStorage();
+                          await storage.write(key: 'username', value: loginController.text);
+                          await storage.write(key: 'password', value: passwordController.text);
+
+                          Navigator.of(context).pop();
+
+                          setState(() {
+                            if (passwordController.text == "QWERTY123") {
+                              imageSource = "images/idea.png";
+                            } else {
+                              imageSource = "images/stop.png";
+                            }
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                );
               },
+
               child: const Text("Login"),
             ),
             const SizedBox(height: 20),
