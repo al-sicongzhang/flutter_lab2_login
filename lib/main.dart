@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
-
+import 'profile_page.dart';
+import 'package:flutter_lab2_login/list_page.dart';
+import 'package:flutter/material.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
   runApp(const MyApp());
 }
 
@@ -32,7 +36,7 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const ListPage(),
     );
   }
 }
@@ -159,6 +163,15 @@ class _MyHomePageState extends State<MyHomePage> {
 
                           Navigator.of(context).pop();
 
+                          if (passwordController.text == "QWERTY123") {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ProfilePage(username: loginController.text),
+                              ),
+                            );
+                          }
+
                           setState(() {
                             if (passwordController.text == "QWERTY123") {
                               imageSource = "images/idea.png";
@@ -176,6 +189,16 @@ class _MyHomePageState extends State<MyHomePage> {
                           await storage.write(key: 'password', value: passwordController.text);
 
                           Navigator.of(context).pop();
+
+                          if (passwordController.text == "QWERTY123") {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ProfilePage(username: loginController.text),
+                              ),
+                            );
+                          }
+
 
                           setState(() {
                             if (passwordController.text == "QWERTY123") {
