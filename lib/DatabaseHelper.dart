@@ -1,16 +1,15 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'todo_item.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
-
   static Database? _database;
 
   DatabaseHelper._init();
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-
     _database = await _initDB('shopping.db');
     return _database!;
   }
@@ -36,18 +35,24 @@ class DatabaseHelper {
     ''');
   }
 
-  Future<int> insertItem(Map<String, dynamic> item) async {
+  Future<int> insertItem(ToDoItem item) async {
     final db = await instance.database;
-    return await db.insert('items', item);
+    return await db.insert('items', item.toMap());
   }
 
-  Future<List<Map<String, dynamic>>> getItems() async {
+  Future<List<ToDoItem>> getAllItems() async {
     final db = await instance.database;
-    return await db.query('items');
+    final result = await db.query('items');
+    return result.map((map) => ToDoItem.fromMap(map)).toList();
   }
 
   Future<int> deleteItem(int id) async {
     final db = await instance.database;
     return await db.delete('items', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future close() async {
+    final db = await instance.database;
+    db.close();
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'DatabaseHelper.dart';
+import 'todo_item.dart';
 
 class ListPage extends StatefulWidget {
   const ListPage({Key? key}) : super(key: key);
@@ -12,7 +13,20 @@ class _ListPageState extends State<ListPage> {
   final TextEditingController _itemController = TextEditingController();
   final TextEditingController _quantityController = TextEditingController();
 
-  final List<Map<String, dynamic>> _items = [];
+  List<ToDoItem> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadItemsFromDB();
+  }
+
+  void _loadItemsFromDB() async {
+    final data = await DatabaseHelper.instance.getAllItems();
+    setState(() {
+      _items = data;
+    });
+  }
 
   void _addItem() async {
     String item = _itemController.text.trim();
@@ -21,36 +35,21 @@ class _ListPageState extends State<ListPage> {
     if (item.isNotEmpty && quantityText.isNotEmpty) {
       int? quantity = int.tryParse(quantityText);
       if (quantity != null) {
-        await DatabaseHelper.instance.insertItem({
-          'name': item,
-          'quantity': quantity,
-        });
-
+        final newItem = ToDoItem(name: item, quantity: quantity);
+        await DatabaseHelper.instance.insertItem(newItem);
         _loadItemsFromDB();
-
         _itemController.clear();
         _quantityController.clear();
       }
     }
   }
-  void _loadItemsFromDB() async {
-    final data = await DatabaseHelper.instance.getItems();
-    setState(() {
-      _items.clear();
-      _items.addAll(data);
-    });
-  }
-  @override
-  void initState() {
-    super.initState();
-    _loadItemsFromDB();
-  }
+
   void _removeItem(int index) async {
-    int id = _items[index]['id'];
-
-    await DatabaseHelper.instance.deleteItem(id);
-
-    _loadItemsFromDB();
+    final id = _items[index].id;
+    if (id != null) {
+      await DatabaseHelper.instance.deleteItem(id);
+      _loadItemsFromDB();
+    }
   }
 
   void _confirmDelete(int index) {
@@ -61,9 +60,7 @@ class _ListPageState extends State<ListPage> {
         content: const Text('Are you sure you want to delete this item?'),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
             child: const Text('No'),
           ),
           TextButton(
@@ -124,8 +121,8 @@ class _ListPageState extends State<ListPage> {
                   return GestureDetector(
                     onLongPress: () => _confirmDelete(index),
                     child: ListTile(
-                      title: Text('${index + 1}: ${item['name']}'),
-                      trailing: Text('quantity: ${item['quantity']}'),
+                      title: Text('${index + 1}: ${item.name}'),
+                      trailing: Text('quantity: ${item.quantity}'),
                     ),
                   );
                 },
